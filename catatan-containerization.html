@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📦 Catatan UTS — Containerization & Docker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #060a0f;
+    --surface: #0c1118;
+    --card: #111820;
+    --border: #1e2d3d;
+    --docker-blue: #0db7ed;
+    --docker-dark: #086dd7;
+    --teal: #00d4aa;
+    --amber: #fbbf24;
+    --rose: #f43f5e;
+    --violet: #8b5cf6;
+    --lime: #84cc16;
+    --text: #e1eaf4;
+    --muted: #4d6a85;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(13,183,237,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(0,212,170,0.05) 0%, transparent 50%);
+  }
+
+  .container { max-width: 920px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 3rem 0 2rem;
+    position: relative;
+  }
+
+  .whale {
+    font-size: 4rem;
+    display: block;
+    text-align: center;
+    animation: float 3s ease-in-out infinite;
+    margin-bottom: 0.5rem;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .badge-row {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    border: 1px solid;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .badge-docker { color: var(--docker-blue); border-color: rgba(13,183,237,0.35); background: rgba(13,183,237,0.08); }
+  .badge-uts    { color: var(--amber);       border-color: rgba(251,191,36,0.35);  background: rgba(251,191,36,0.08); }
+  .badge-cicd   { color: var(--teal);        border-color: rgba(0,212,170,0.35);   background: rgba(0,212,170,0.08); }
+
+  header h1 {
+    font-size: clamp(1.9rem, 5.5vw, 3.2rem);
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.15;
+    background: linear-gradient(135deg, #fff 0%, var(--docker-blue) 45%, var(--teal) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-family: var(--mono);
+  }
+
+  /* ── DIVIDER ── */
+  .chapter-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 2.5rem 0 1.5rem;
+  }
+
+  .chapter-divider .line { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--border), transparent); }
+  .chapter-divider span {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  /* ── SECTION TITLE ── */
+  .section { margin-bottom: 1.75rem; }
+
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sec-icon {
+    width: 34px; height: 34px; min-width: 34px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .i-blue   { background: rgba(13,183,237,0.15); }
+  .i-teal   { background: rgba(0,212,170,0.15); }
+  .i-amber  { background: rgba(251,191,36,0.15); }
+  .i-rose   { background: rgba(244,63,94,0.15); }
+  .i-violet { background: rgba(139,92,246,0.15); }
+  .i-lime   { background: rgba(132,204,22,0.15); }
+
+  .sec-head h2 { font-size: 1.2rem; font-weight: 700; }
+
+  /* ── DEFINITION BOX ── */
+  .def-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--docker-blue);
+    border-radius: 0 12px 12px 0;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .def-box .sub { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .def-box p { font-size: 0.92rem; color: #c5d8ea; }
+  .hl { color: var(--docker-blue); font-weight: 600; }
+  .ht { color: var(--teal); font-weight: 600; }
+  .ha { color: var(--amber); font-weight: 600; }
+  .hr { color: var(--rose); font-weight: 600; }
+
+  /* ── GRID 2 COL ── */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+  @media(max-width:580px) { .g2 { grid-template-columns: 1fr; } }
+
+  .g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; }
+  @media(max-width:580px) { .g3 { grid-template-columns: 1fr; } }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.2rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--docker-blue); }
+  .card .card-label { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 0.35rem; }
+  .card h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .card ul { list-style: none; }
+  .card ul li { font-size: 0.8rem; color: #8fadc8; padding: 0.12rem 0; }
+  .card ul li::before { content: '▸ '; font-size: 0.7rem; }
+  .card p { font-size: 0.82rem; color: #8fadc8; }
+
+  /* ── VS BOX ── */
+  .vs-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .vs-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+  }
+
+  .vs-col-title {
+    padding: 0.75rem 1.2rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+  .vs-vm   { background: rgba(244,63,94,0.12); color: var(--rose); }
+  .vs-divider-head { background: var(--surface); display: flex; align-items: center; justify-content: center; padding: 0.75rem 1rem; }
+  .vs-divider-head span { font-weight: 800; font-size: 0.85rem; color: var(--muted); }
+  .vs-ct   { background: rgba(13,183,237,0.12); color: var(--docker-blue); }
+
+  .vs-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    border-top: 1px solid var(--border);
+  }
+
+  .vs-cell {
+    padding: 0.55rem 1.2rem;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .vs-cell-label {
+    padding: 0.55rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: center;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vs-bad  { color: var(--rose); }
+  .vs-good { color: var(--teal); }
+
+  /* ── ARCH DIAGRAM ── */
+  .arch-diagram {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+
+  .arch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .arch-box {
+    border-radius: 9px;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+    flex: 1;
+    min-width: 90px;
+  }
+
+  .arch-cli    { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+  .arch-api    { background: rgba(0,212,170,0.1); color: var(--teal); border: 1px solid rgba(0,212,170,0.3); }
+  .arch-daemon { background: rgba(13,183,237,0.12); color: var(--docker-blue); border: 1px solid rgba(13,183,237,0.3); }
+  .arch-reg    { background: rgba(139,92,246,0.12); color: var(--violet); border: 1px solid rgba(139,92,246,0.3); }
+
+  .arch-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+
+  .arch-desc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+  @media(max-width:580px) { .arch-desc-grid { grid-template-columns: 1fr; } }
+
+  .arch-desc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+  }
+  .arch-desc .name { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; margin-bottom: 0.35rem; }
+  .arch-desc ul { list-style: none; }
+  .arch-desc ul li { font-size: 0.75rem; color: #6e8fa8; padding: 0.1rem 0; }
+  .arch-desc ul li::before { content: '· '; }
+
+  /* ── LAYER STACK ── */
+  .stack {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .stack-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.4rem;
+  }
+
+  .stack-box {
+    border-radius: 8px;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .stack-app  { background: rgba(132,204,22,0.15); color: var(--lime); border: 1px solid rgba(132,204,22,0.3); }
+  .stack-cont { background: rgba(13,183,237,0.1); color: var(--docker-blue); border: 1px solid rgba(13,183,237,0.25); }
+  .stack-kern { background: rgba(139,92,246,0.1); color: var(--violet); border: 1px solid rgba(139,92,246,0.25); width: 100%; }
+  .stack-os   { background: rgba(0,212,170,0.08); color: var(--teal); border: 1px solid rgba(0,212,170,0.2); width: 100%; }
+  .stack-hw   { background: rgba(251,191,36,0.08); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); width: 100%; }
+
+  /* ── CMD CARDS ── */
+  .cmd-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 0.9rem 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cmd-card:hover { border-color: var(--teal); transform: translateY(-2px); }
+  .cmd-card.open { border-color: var(--teal); }
+
+  .cmd-card .cmd-title { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .cmd-card .cmd-desc  { font-size: 0.78rem; color: #6e8fa8; }
+  .cmd-card .cmd-code  {
+    display: none;
+    background: var(--bg);
+    border-radius: 7px;
+    padding: 0.6rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--teal);
+    margin-top: 0.6rem;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .cmd-card.open .cmd-code { display: block; }
+  .cmd-tag {
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    float: right;
+    margin-top: 0.15rem;
+  }
+  .t-img { background: rgba(244,63,94,0.15); color: var(--rose); }
+  .t-cnt { background: rgba(13,183,237,0.15); color: var(--docker-blue); }
+  .t-sys { background: rgba(139,92,246,0.15); color: var(--violet); }
+
+  /* ── PORT VISUAL ── */
+  .port-visual {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.3rem;
+  }
+
+  .port-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .port-box {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 7px;
+    font-weight: 700;
+  }
+
+  .p-user  { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+  .p-host  { background: rgba(0,212,170,0.1); color: var(--teal); border: 1px solid rgba(0,212,170,0.25); }
+  .p-cont  { background: rgba(13,183,237,0.1); color: var(--docker-blue); border: 1px solid rgba(13,183,237,0.25); }
+  .p-arr   { color: var(--muted); }
+  .p-label { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
+
+  /* ── REGISTRY LIST ── */
+  .registry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .reg-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .reg-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .reg-name { font-weight: 700; font-size: 0.85rem; }
+  .reg-desc { font-size: 0.75rem; color: var(--muted); }
+
+  /* ── QUIZ ── */
+  .quiz-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+
+  .qitem { margin-bottom: 1.3rem; }
+  .qitem:last-child { margin-bottom: 0; }
+
+  .q-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 0.65rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  .qn {
+    background: var(--docker-blue);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .q-opts { display: flex; flex-direction: column; gap: 0.35rem; }
+
+  .qopt {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.18s;
+  }
+  .qopt:hover { border-color: var(--docker-blue); background: rgba(13,183,237,0.07); }
+  .qopt.right { background: rgba(0,212,170,0.15); border-color: var(--teal); color: var(--teal); }
+  .qopt.wrong { background: rgba(244,63,94,0.12); border-color: var(--rose); color: var(--rose); }
+
+  /* ── QUICK REF TABLE ── */
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .ref-table th {
+    background: var(--surface);
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+  .ref-table td {
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    color: #9ab4cc;
+    vertical-align: top;
+  }
+  .ref-table tr:last-child td { border-bottom: none; }
+  .ref-table tr:hover td { background: rgba(13,183,237,0.03); }
+  .ref-table td:first-child { font-family: var(--mono); color: var(--teal); font-size: 0.75rem; }
+
+  .tbl-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .section { animation: fadeUp 0.45s ease both; }
+  .section:nth-child(1)  { animation-delay: 0.04s; }
+  .section:nth-child(2)  { animation-delay: 0.08s; }
+  .section:nth-child(3)  { animation-delay: 0.12s; }
+  .section:nth-child(4)  { animation-delay: 0.16s; }
+  .section:nth-child(5)  { animation-delay: 0.20s; }
+  .section:nth-child(6)  { animation-delay: 0.24s; }
+  .section:nth-child(7)  { animation-delay: 0.28s; }
+  .section:nth-child(8)  { animation-delay: 0.32s; }
+  .section:nth-child(9)  { animation-delay: 0.36s; }
+  .section:nth-child(10) { animation-delay: 0.40s; }
+
+  footer {
+    text-align: center;
+    padding: 2rem 0 1rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+<script src="navbar.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <span class="whale">🐳</span>
+    <div class="badge-row">
+      <span class="badge badge-cicd">CI/CD Course</span>
+      <span class="badge badge-uts">Catatan UTS</span>
+      <span class="badge badge-docker">Docker & Containerization</span>
+    </div>
+    <h1>Containerization<br>& Docker</h1>
+    <p>// klik kartu perintah untuk lihat contoh · klik quiz untuk jawab</p>
+  </header>
+
+  <!-- ── SECTION 1: DOCKER DEF ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-blue">📦</div>
+      <h2>Apa itu Docker?</h2>
+    </div>
+    <div class="def-box">
+      <div class="sub">// definisi</div>
+      <p>
+        <span class="hl">Docker</span> adalah platform <span class="hl">containerization</span> yang memungkinkan
+        pengembang mengemas aplikasi beserta seluruh dependensinya
+        (<span class="ht">library</span>, <span class="ht">environment</span>, <span class="ht">konfigurasi</span>)
+        ke dalam sebuah container yang bersifat
+        <span class="ha">ringan</span>, <span class="ha">portabel</span>, dan <span class="ha">konsisten</span> —
+        sehingga dapat dijalankan di berbagai environment (dev, testing, production)
+        <span class="hl">tanpa perubahan</span>.
+      </p>
+    </div>
+    <br>
+    <div class="g2">
+      <div class="card">
+        <div class="card-label">Masalah yang diselesaikan</div>
+        <h4 style="color:var(--rose)">😤 "Works on My Machine"</h4>
+        <p style="font-size:0.82rem;color:#8fadc8;">Dulu: Dev bilang jalan, Ops bilang error. Sekarang dengan Docker, Dev & Ops punya <strong style="color:#fff">lingkungan yang sama persis</strong>. No more drama! 😄</p>
+      </div>
+      <div class="card">
+        <div class="card-label">Manfaat utama</div>
+        <h4 style="color:var(--teal)">✅ Keunggulan Docker</h4>
+        <ul>
+          <li>Isolasi antar aplikasi</li>
+          <li>Ringan & startup cepat (detik)</li>
+          <li>Portabel ke mana saja</li>
+          <li>Konsisten di semua environment</li>
+          <li>Cocok untuk microservices & CI/CD</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: VM VS CONTAINER ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-rose">⚔️</div>
+      <h2>VM vs Containerization</h2>
+    </div>
+
+    <!-- Layer diagram visual -->
+    <div class="g2" style="margin-bottom:0.85rem;">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;">
+        <p style="font-family:var(--mono);font-size:0.65rem;color:var(--rose);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.75rem;">Virtual Machines</p>
+        <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem;">
+          <div style="flex:1;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--rose)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+            <div style="color:#4d6a85;font-size:0.6rem;">Guest OS</div>
+          </div>
+          <div style="flex:1;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--rose)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+            <div style="color:#4d6a85;font-size:0.6rem;">Guest OS</div>
+          </div>
+          <div style="flex:1;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--rose)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+            <div style="color:#4d6a85;font-size:0.6rem;">Guest OS</div>
+          </div>
+        </div>
+        <div style="background:rgba(244,63,94,0.07);border:1px solid rgba(244,63,94,0.15);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:#8fadc8;margin-bottom:0.3rem;">Host OS</div>
+        <div style="background:rgba(244,63,94,0.07);border:1px solid rgba(244,63,94,0.15);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:#6e8fa8;margin-bottom:0.3rem;">Hypervisor</div>
+        <div style="background:rgba(100,100,100,0.08);border:1px solid rgba(100,100,100,0.15);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:#4d6a85;">Infrastructure</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;">
+        <p style="font-family:var(--mono);font-size:0.65rem;color:var(--docker-blue);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.75rem;">Containers</p>
+        <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem;">
+          <div style="flex:1;background:rgba(13,183,237,0.1);border:1px solid rgba(13,183,237,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--docker-blue)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+          </div>
+          <div style="flex:1;background:rgba(13,183,237,0.1);border:1px solid rgba(13,183,237,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--docker-blue)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+          </div>
+          <div style="flex:1;background:rgba(13,183,237,0.1);border:1px solid rgba(13,183,237,0.2);border-radius:7px;padding:0.4rem;text-align:center;font-size:0.65rem;font-family:var(--mono);">
+            <div style="color:var(--docker-blue)">App</div>
+            <div style="color:#6e8fa8;font-size:0.6rem;">Bins/Lib</div>
+          </div>
+        </div>
+        <div style="background:rgba(13,183,237,0.07);border:1px solid rgba(13,183,237,0.15);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:var(--teal);margin-bottom:0.3rem;">Container Engine (Docker)</div>
+        <div style="background:rgba(13,183,237,0.05);border:1px solid rgba(13,183,237,0.1);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:#8fadc8;margin-bottom:0.3rem;">Host OS (shared!)</div>
+        <div style="background:rgba(100,100,100,0.08);border:1px solid rgba(100,100,100,0.15);border-radius:6px;padding:0.3rem;text-align:center;font-family:var(--mono);font-size:0.65rem;color:#4d6a85;">Infrastructure</div>
+      </div>
+    </div>
+
+    <!-- VS Table -->
+    <div class="vs-container">
+      <div class="vs-header">
+        <div class="vs-col-title vs-vm">🖥️ Virtual Machine</div>
+        <div class="vs-divider-head"><span>VS</span></div>
+        <div class="vs-col-title vs-ct">🐳 Container</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell vs-bad">Tiap VM punya OS sendiri</div>
+        <div class="vs-cell-label">OS</div>
+        <div class="vs-cell vs-good">Share OS host</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell vs-bad">Besar (GB)</div>
+        <div class="vs-cell-label">Ukuran</div>
+        <div class="vs-cell vs-good">Kecil (MB)</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell vs-bad">Menit</div>
+        <div class="vs-cell-label">Startup</div>
+        <div class="vs-cell vs-good">Detik ⚡</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell vs-bad">Lebih berat</div>
+        <div class="vs-cell-label">Performa</div>
+        <div class="vs-cell vs-good">Mendekati native</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell" style="color:var(--teal)">Sangat kuat</div>
+        <div class="vs-cell-label">Isolasi</div>
+        <div class="vs-cell" style="color:#8fadc8">Cukup kuat</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell vs-bad">Sedang</div>
+        <div class="vs-cell-label">Portabilitas</div>
+        <div class="vs-cell vs-good">Sangat tinggi 🚀</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell" style="color:#8fadc8;font-size:0.75rem;">Legacy app, OS beda</div>
+        <div class="vs-cell-label">Use case</div>
+        <div class="vs-cell" style="color:var(--teal);font-size:0.75rem;">Cloud, microservices</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3: CONTAINER LAYER ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-teal">🧱</div>
+      <h2>Docker Container — Cara Kerja</h2>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="stack">
+          <p style="font-family:var(--mono);font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.75rem;">// layer stack container</p>
+          <div class="stack-row">
+            <div class="stack-box stack-app" style="flex:1">Application</div>
+            <div class="stack-box stack-app" style="flex:1">Application</div>
+            <div class="stack-box stack-app" style="flex:1">Application</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-box stack-cont" style="flex:1">Container</div>
+            <div class="stack-box stack-cont" style="flex:1">Container</div>
+            <div class="stack-box stack-cont" style="flex:1">Container</div>
+          </div>
+          <div class="stack-row"><div class="stack-box stack-kern">Kernel (shared)</div></div>
+          <div class="stack-row"><div class="stack-box stack-os">Operating System Host</div></div>
+          <div class="stack-row"><div class="stack-box stack-hw">Hardware</div></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="card">
+          <div class="card-label">Perbedaan dengan VM</div>
+          <h4 style="color:var(--docker-blue)">💡 Kunci Container</h4>
+          <ul>
+            <li>Package app + dependency <strong style="color:#fff">tanpa</strong> OS</li>
+            <li>Gunakan OS <strong style="color:#fff">host yang sama</strong></li>
+            <li>Lebih hemat resource & RAM</li>
+            <li>Startup jauh lebih cepat</li>
+            <li>Ukuran hanya <strong style="color:#fff">MB</strong> (bukan GB)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-label">Status default container</div>
+          <h4 style="color:var(--amber)">⚠️ Container = Tidak Auto-Run</h4>
+          <p>Setelah dibuat, container <strong style="color:#fff">tidak otomatis berjalan</strong>. Mirip install aplikasi — harus di-<em>start</em> dulu secara eksplisit.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4: ARCHITECTURE ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-amber">🏗️</div>
+      <h2>Docker Architecture</h2>
+    </div>
+    <div class="arch-diagram">
+      <div class="arch-row" style="margin-bottom:0.5rem;">
+        <div class="arch-box arch-cli">🖥️ Docker CLI<br><span style="font-weight:400;font-size:0.6rem;color:#8fadc8">(Client)</span></div>
+        <div class="arch-arrow">──▶</div>
+        <div class="arch-box arch-api">🔗 REST API<br><span style="font-weight:400;font-size:0.6rem;color:#8fadc8">(/var/run/docker.sock)</span></div>
+        <div class="arch-arrow">──▶</div>
+        <div class="arch-box arch-daemon">⚙️ Docker Daemon<br><span style="font-weight:400;font-size:0.6rem;color:#8fadc8">(dockerd — Server)</span></div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-box arch-reg">☁️ Registry<br><span style="font-weight:400;font-size:0.6rem;color:#8fadc8">(Docker Hub, dll)</span></div>
+      </div>
+      <div class="arch-desc-grid">
+        <div class="arch-desc">
+          <div class="name" style="color:var(--amber)">Docker CLI</div>
+          <ul>
+            <li>Antarmuka via terminal</li>
+            <li>Tidak menjalankan container</li>
+            <li>Kirim perintah ke Daemon</li>
+            <li><code style="color:var(--teal);font-size:0.65rem">docker run / ps / build</code></li>
+          </ul>
+        </div>
+        <div class="arch-desc">
+          <div class="name" style="color:var(--teal)">REST API</div>
+          <ul>
+            <li>Berbasis HTTP REST</li>
+            <li>Hubungkan CLI ↔ Daemon</li>
+            <li>UNIX socket: /var/run/docker.sock</li>
+            <li>TCP: localhost:2375/2376</li>
+          </ul>
+        </div>
+        <div class="arch-desc">
+          <div class="name" style="color:var(--docker-blue)">Docker Daemon (dockerd)</div>
+          <ul>
+            <li>Otak utama Docker</li>
+            <li>Background service</li>
+            <li>Build & run image</li>
+            <li>Manage network & volume</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <br>
+    <div class="def-box" style="border-left-color:var(--amber)">
+      <div class="sub">// install docker</div>
+      <p>
+        <span class="ha">Windows & Mac</span>: pakai <span class="hl">Docker Desktop</span> — docs.docker.com/get-docker<br>
+        <span class="ha">Linux</span>: install dari repository distro — docs.docker.com/engine/install<br>
+        <span class="ht">CLI & Daemon bisa berjalan di satu mesin yang sama</span>, berkomunikasi via REST API.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── SECTION 5: IMAGE ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-violet">🖼️</div>
+      <h2>Docker Image</h2>
+    </div>
+    <div class="def-box" style="border-left-color:var(--violet)">
+      <div class="sub">// analogi</div>
+      <p>Docker Image ibarat <span class="hl">installer aplikasi</span> — di dalamnya sudah ada aplikasi + semua dependency. Sebelum bisa menjalankan container, kamu <span class="ha">wajib punya Image-nya</span> terlebih dahulu.</p>
+    </div>
+    <br>
+    <p style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);margin-bottom:0.65rem;">// klik kartu untuk lihat perintah</p>
+    <div class="g3">
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-img">image</span>
+        <div class="cmd-title" style="color:var(--violet)">Lihat Image</div>
+        <div class="cmd-desc">List semua image di Docker Daemon</div>
+        <div class="cmd-code">$ docker image ls</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-img">image</span>
+        <div class="cmd-title" style="color:var(--teal)">Download Image</div>
+        <div class="cmd-desc">Pull image dari registry</div>
+        <div class="cmd-code">$ docker image pull nginx:latest
+$ docker image pull redis:latest</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-img">image</span>
+        <div class="cmd-title" style="color:var(--rose)">Hapus Image</div>
+        <div class="cmd-desc">Remove image dari lokal</div>
+        <div class="cmd-code">$ docker image rm nginx:latest
+$ docker rmi &lt;image_id&gt;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 6: REGISTRY ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-violet">☁️</div>
+      <h2>Docker Registry</h2>
+    </div>
+    <div class="def-box" style="border-left-color:var(--violet)">
+      <div class="sub">// definisi</div>
+      <p><span class="hl">Docker Registry</span> adalah tempat menyimpan Docker Image. Image yang kita buat bisa di-push ke registry, lalu di-pull dan digunakan Docker Daemon di mana saja selama terkoneksi ke registry tersebut.</p>
+    </div>
+    <br>
+    <div class="registry-list">
+      <div class="reg-item">
+        <div class="reg-icon" style="background:rgba(13,183,237,0.15)">🐳</div>
+        <div>
+          <div class="reg-name" style="color:var(--docker-blue)">Docker Hub</div>
+          <div class="reg-desc">Registry publik terbesar · hub.docker.com · gratis untuk public image</div>
+        </div>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:0.65rem;color:var(--teal);background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.2);padding:0.15rem 0.5rem;border-radius:5px;">default</span>
+      </div>
+      <div class="reg-item">
+        <div class="reg-icon" style="background:rgba(0,212,170,0.15)">🌊</div>
+        <div>
+          <div class="reg-name">Digital Ocean Container Registry</div>
+          <div class="reg-desc">Registry dari DigitalOcean, terintegrasi dengan DO Kubernetes</div>
+        </div>
+      </div>
+      <div class="reg-item">
+        <div class="reg-icon" style="background:rgba(251,191,36,0.15)">☁️</div>
+        <div>
+          <div class="reg-name">Google Cloud Container Registry</div>
+          <div class="reg-desc">GCR — terintegrasi dengan GKE (Google Kubernetes Engine)</div>
+        </div>
+      </div>
+      <div class="reg-item">
+        <div class="reg-icon" style="background:rgba(244,63,94,0.15)">🔶</div>
+        <div>
+          <div class="reg-name">Amazon Elastic Container Registry (ECR)</div>
+          <div class="reg-desc">AWS native, terintegrasi dengan ECS & EKS</div>
+        </div>
+      </div>
+      <div class="reg-item">
+        <div class="reg-icon" style="background:rgba(139,92,246,0.15)">💙</div>
+        <div>
+          <div class="reg-name">Azure Container Registry</div>
+          <div class="reg-desc">Microsoft Azure, integrasi dengan AKS (Azure Kubernetes Service)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 7: CONTAINER COMMANDS ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-blue">🎮</div>
+      <h2>Perintah Docker Container</h2>
+    </div>
+
+    <!-- Port mapping visual -->
+    <div class="port-visual" style="margin-bottom:0.85rem;">
+      <p style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);margin-bottom:0.75rem;">// konsep port mapping (-p host:container)</p>
+      <div class="port-row">
+        <div class="port-box p-user">Browser / User</div>
+        <span class="p-arr">→</span>
+        <div class="port-box p-host">:8080 (Host)</div>
+        <span class="p-arr">→ mapped →</span>
+        <div class="port-box p-cont">:80 (Container)</div>
+        <span class="p-label">// akses via http://localhost:8080</span>
+      </div>
+      <div class="port-row" style="margin-top:0.3rem;">
+        <div class="port-box p-user">Browser / User</div>
+        <span class="p-arr">→</span>
+        <div class="port-box p-host">:8081 (Host)</div>
+        <span class="p-arr">→ mapped →</span>
+        <div class="port-box p-cont">:80 (Container)</div>
+        <span class="p-label">// app berbeda, port host beda</span>
+      </div>
+    </div>
+
+    <p style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);margin-bottom:0.65rem;">// klik untuk lihat perintah</p>
+    <div class="g2">
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-cnt">container</span>
+        <div class="cmd-title" style="color:var(--teal)">Lihat Container</div>
+        <div class="cmd-desc">List container running atau semua</div>
+        <div class="cmd-code">$ docker container ls       # running only
+$ docker container ls -a    # semua container
+$ docker ps                 # shortcut</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-cnt">container</span>
+        <div class="cmd-title" style="color:var(--docker-blue)">Buat Container</div>
+        <div class="cmd-desc">Create container dari image</div>
+        <div class="cmd-code">$ docker container create \
+  --name my-nginx nginx:latest
+
+$ docker container create \
+  --name my-nginx \
+  -p 8080:80 nginx:latest
+# format: -p host_port:container_port</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-cnt">container</span>
+        <div class="cmd-title" style="color:var(--lime)">Jalankan Container</div>
+        <div class="cmd-desc">Start container yang sudah dibuat</div>
+        <div class="cmd-code">$ docker container start my-nginx
+$ docker container start &lt;container_id&gt;
+
+# shortcut create+start sekaligus:
+$ docker run -d --name my-nginx \
+  -p 8080:80 nginx:latest</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-cnt">container</span>
+        <div class="cmd-title" style="color:var(--amber)">Stop Container</div>
+        <div class="cmd-desc">Hentikan container yang berjalan</div>
+        <div class="cmd-code">$ docker container stop my-nginx
+$ docker container stop &lt;container_id&gt;</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-cnt">container</span>
+        <div class="cmd-title" style="color:var(--rose)">Hapus Container</div>
+        <div class="cmd-desc">Remove container (harus stop dulu)</div>
+        <div class="cmd-code">$ docker container rm my-nginx
+$ docker container rm &lt;container_id&gt;</div>
+      </div>
+      <div class="cmd-card" onclick="this.classList.toggle('open')">
+        <span class="cmd-tag t-sys">system</span>
+        <div class="cmd-title" style="color:var(--violet)">Docker ps (via CURL)</div>
+        <div class="cmd-desc">Sama dengan docker ps tapi pakai REST API langsung</div>
+        <div class="cmd-code">$ curl --unix-socket \
+  /var/run/docker.sock \
+  http://localhost/containers/json</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 8: QUICK REF ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-lime">📋</div>
+      <h2>Quick Reference — Semua Perintah</h2>
+    </div>
+    <div class="tbl-wrap">
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th>Perintah</th>
+            <th>Fungsi</th>
+            <th>Contoh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>docker image ls</td><td>Lihat semua image di lokal</td><td>docker image ls</td></tr>
+          <tr><td>docker image pull</td><td>Download image dari registry</td><td>docker image pull nginx:latest</td></tr>
+          <tr><td>docker image rm</td><td>Hapus image</td><td>docker image rm nginx:latest</td></tr>
+          <tr><td>docker container ls</td><td>Lihat container running</td><td>docker container ls</td></tr>
+          <tr><td>docker container ls -a</td><td>Lihat semua container</td><td>docker container ls -a</td></tr>
+          <tr><td>docker container create</td><td>Buat container baru</td><td>docker container create --name app -p 8080:80 nginx</td></tr>
+          <tr><td>docker container start</td><td>Jalankan container</td><td>docker container start app</td></tr>
+          <tr><td>docker container stop</td><td>Hentikan container</td><td>docker container stop app</td></tr>
+          <tr><td>docker container rm</td><td>Hapus container</td><td>docker container rm app</td></tr>
+          <tr><td>docker run</td><td>Create + start sekaligus</td><td>docker run -d --name app -p 8080:80 nginx</td></tr>
+          <tr><td>docker ps</td><td>Shortcut container ls</td><td>docker ps / docker ps -a</td></tr>
+          <tr><td>docker build</td><td>Build image dari Dockerfile</td><td>docker build -t myapp:1.0 .</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SECTION 9: QUIZ ── -->
+  <div class="section">
+    <div class="sec-head">
+      <div class="sec-icon i-teal">🎯</div>
+      <h2>Quiz Latihan — Containerization</h2>
+    </div>
+    <div class="quiz-box">
+      <p style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:1.2rem;">// klik pilihan untuk cek jawaban</p>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q1</span>Apa perbedaan utama Container dibanding Virtual Machine dalam hal OS?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Container punya OS sendiri seperti VM</div>
+          <div class="qopt" onclick="ans(this,true)">b) Container share OS dari host, VM punya OS masing-masing</div>
+          <div class="qopt" onclick="ans(this,false)">c) Container tidak butuh OS sama sekali</div>
+          <div class="qopt" onclick="ans(this,false)">d) VM lebih ringan karena tidak punya OS</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q2</span>Docker menggunakan arsitektur apa antara CLI dan Daemon?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Peer-to-Peer</div>
+          <div class="qopt" onclick="ans(this,false)">b) Pub-Sub</div>
+          <div class="qopt" onclick="ans(this,true)">c) Client-Server via REST API</div>
+          <div class="qopt" onclick="ans(this,false)">d) Shared Memory</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q3</span>Perintah untuk membuat container dan langsung menjalankannya sekaligus?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) docker container create</div>
+          <div class="qopt" onclick="ans(this,false)">b) docker container start</div>
+          <div class="qopt" onclick="ans(this,true)">c) docker run</div>
+          <div class="qopt" onclick="ans(this,false)">d) docker image pull</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q4</span>Apa fungsi flag -p pada perintah docker container create?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Memberi nama container</div>
+          <div class="qopt" onclick="ans(this,false)">b) Menentukan versi image</div>
+          <div class="qopt" onclick="ans(this,true)">c) Mapping port host ke port container</div>
+          <div class="qopt" onclick="ans(this,false)">d) Mode production</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q5</span>Docker Image bisa dianalogikan sebagai?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Virtual Machine yang sedang berjalan</div>
+          <div class="qopt" onclick="ans(this,true)">b) Installer / paket aplikasi beserta dependensinya</div>
+          <div class="qopt" onclick="ans(this,false)">c) Database yang menyimpan kode</div>
+          <div class="qopt" onclick="ans(this,false)">d) Server fisik</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q6</span>docker container ls -a vs docker container ls — bedanya?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Tidak ada bedanya</div>
+          <div class="qopt" onclick="ans(this,true)">b) -a menampilkan semua container (running + stopped), tanpa -a hanya yang running</div>
+          <div class="qopt" onclick="ans(this,false)">c) -a hanya menampilkan container yang stopped</div>
+          <div class="qopt" onclick="ans(this,false)">d) -a untuk admin mode</div>
+        </div>
+      </div>
+
+      <div class="qitem">
+        <div class="q-text"><span class="qn">Q7</span>Docker Registry digunakan untuk?</div>
+        <div class="q-opts">
+          <div class="qopt" onclick="ans(this,false)">a) Menjalankan container secara langsung</div>
+          <div class="qopt" onclick="ans(this,false)">b) Mengkonfigurasi jaringan Docker</div>
+          <div class="qopt" onclick="ans(this,true)">c) Menyimpan dan mendistribusikan Docker Image</div>
+          <div class="qopt" onclick="ans(this,false)">d) Monitoring container yang berjalan</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    🐳 Catatan UTS — Containerization &amp; Docker &nbsp;·&nbsp; CI/CD Course — Politeknik Negeri Indramayu &nbsp;·&nbsp; Semangat UTS! 🔥
+  </footer>
+
+</div>
+
+<script>
+  function ans(el, correct) {
+    const group = el.closest('.q-opts');
+    group.querySelectorAll('.qopt').forEach(o => {
+      o.onclick = null;
+      o.style.cursor = 'default';
+    });
+    if (correct) {
+      el.classList.add('right');
+      el.textContent += '  ✓';
+    } else {
+      el.classList.add('wrong');
+      el.textContent += '  ✗';
+      group.querySelectorAll('.qopt').forEach(o => {
+        if (!o.classList.contains('wrong')) o.classList.add('right');
+      });
+    }
+  }
+</script>
+
+</body>
+</html>

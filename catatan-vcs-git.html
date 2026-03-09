@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 Catatan UTS — VCS, Git & Containerization</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161922;
+    --card: #1e2330;
+    --border: #2a3042;
+    --accent1: #f97316;
+    --accent2: #22d3ee;
+    --accent3: #a78bfa;
+    --accent4: #4ade80;
+    --accent5: #fb7185;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    position: relative;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent1), var(--accent5));
+    color: white;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.3rem 0.9rem;
+    border-radius: 20px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-family: var(--mono);
+  }
+
+  /* PROGRESS BAR */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .progress-label { font-size: 0.8rem; color: var(--muted); font-family: var(--mono); margin-bottom: 0.75rem; }
+  .topics-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .topic-pill {
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .topic-pill:hover { transform: translateY(-2px); }
+  .pill-1 { background: rgba(249,115,22,0.15); color: var(--accent1); border-color: rgba(249,115,22,0.3); }
+  .pill-2 { background: rgba(34,211,238,0.15); color: var(--accent2); border-color: rgba(34,211,238,0.3); }
+  .pill-3 { background: rgba(167,139,250,0.15); color: var(--accent3); border-color: rgba(167,139,250,0.3); }
+  .pill-4 { background: rgba(74,222,128,0.15); color: var(--accent4); border-color: rgba(74,222,128,0.3); }
+  .pill-5 { background: rgba(251,113,133,0.15); color: var(--accent5); border-color: rgba(251,113,133,0.3); }
+
+  /* SECTION */
+  .section { margin-bottom: 2.5rem; }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .icon-orange { background: rgba(249,115,22,0.2); }
+  .icon-cyan   { background: rgba(34,211,238,0.2); }
+  .icon-purple { background: rgba(167,139,250,0.2); }
+  .icon-green  { background: rgba(74,222,128,0.2); }
+  .icon-pink   { background: rgba(251,113,133,0.2); }
+
+  /* DEFINITION CARD */
+  .def-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .def-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(to bottom, var(--accent1), var(--accent2));
+    border-radius: 4px 0 0 4px;
+  }
+
+  .def-card h3 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 0.5rem;
+  }
+
+  .def-card p { color: #cbd5e1; font-size: 0.95rem; }
+
+  .highlight { color: var(--accent2); font-weight: 600; }
+
+  /* VCS TYPES GRID */
+  .types-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  @media (max-width: 600px) { .types-grid { grid-template-columns: 1fr; } }
+
+  .type-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .type-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent3);
+  }
+
+  .type-card .type-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .type-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .type-card ul { list-style: none; }
+  .type-card ul li { font-size: 0.85rem; color: #94a3b8; padding: 0.15rem 0; }
+  .type-card ul li::before { content: '→ '; color: var(--accent3); }
+
+  /* GIT STATE FLOW */
+  .flow-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 560px;
+  }
+
+  .flow-box {
+    flex: 1;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .flow-box .box-label {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+
+  .flow-box h4 { font-size: 0.9rem; font-weight: 700; }
+  .fb-wd { border: 2px solid #fb7185; }
+  .fb-sa { border: 2px solid #f97316; }
+  .fb-lr { border: 2px solid #4ade80; }
+  .fb-rr { border: 2px solid #22d3ee; }
+
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.3rem;
+    flex-shrink: 0;
+  }
+
+  .arrow-cmd {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .arrow-up   { color: var(--accent4); background: rgba(74,222,128,0.1); }
+  .arrow-down { color: var(--accent5); background: rgba(251,113,133,0.1); }
+  .arr { color: var(--muted); font-size: 1.2rem; }
+  .arr-up { transform: rotate(0deg); }
+  .arr-r { color: var(--accent4); }
+  .arr-l { color: var(--accent5); }
+
+  .flow-label {
+    text-align: center;
+    margin-top: 0.75rem;
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    font-size: 0.7rem;
+    font-family: var(--mono);
+  }
+
+  .label-local  { color: var(--accent5); }
+  .label-remote { color: var(--accent2); }
+
+  /* COMMANDS TABLE */
+  .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+  @media (max-width: 600px) { .cmd-grid { grid-template-columns: 1fr; } }
+
+  .cmd-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cmd-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent3);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .cmd-card .cmd-name {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .cmd-card .cmd-short {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-bottom: 0.6rem;
+  }
+
+  .cmd-card .cmd-example {
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent4);
+    display: none;
+  }
+
+  .cmd-card.expanded .cmd-example { display: block; }
+
+  .cmd-card .cmd-tag {
+    position: absolute;
+    top: 0.75rem; right: 0.75rem;
+    font-size: 0.55rem;
+    font-family: var(--mono);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .tag-local  { background: rgba(251,113,133,0.2); color: var(--accent5); }
+  .tag-remote { background: rgba(34,211,238,0.2); color: var(--accent2); }
+  .tag-branch { background: rgba(167,139,250,0.2); color: var(--accent3); }
+  .tag-info   { background: rgba(74,222,128,0.2); color: var(--accent4); }
+
+  .c1 { color: var(--accent1); }
+  .c2 { color: var(--accent2); }
+  .c3 { color: var(--accent3); }
+  .c4 { color: var(--accent4); }
+  .c5 { color: var(--accent5); }
+
+  /* WORKFLOW */
+  .workflow {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+
+  .wf-steps { display: flex; flex-direction: column; gap: 0; }
+
+  .wf-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    position: relative;
+    padding-bottom: 1.2rem;
+  }
+
+  .wf-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent3), transparent);
+  }
+
+  .wf-num {
+    width: 36px; height: 36px; min-width: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+    font-family: var(--mono);
+    z-index: 1;
+  }
+
+  .wf-content h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .wf-content p  { font-size: 0.8rem; color: #94a3b8; }
+  .wf-content code {
+    background: var(--bg);
+    color: var(--accent4);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 0.3rem;
+  }
+
+  /* RESET MODES */
+  .reset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+
+  @media (max-width: 600px) { .reset-grid { grid-template-columns: 1fr; } }
+
+  .reset-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    text-align: center;
+  }
+
+  .reset-card .flag {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .reset-card .state {
+    font-size: 0.7rem;
+    font-family: var(--mono);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+  }
+
+  .reset-card p { font-size: 0.78rem; color: #94a3b8; }
+
+  /* QUIZ */
+  .quiz-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+  }
+
+  .quiz-q { margin-bottom: 1.25rem; }
+
+  .quiz-q .question {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .q-num {
+    background: var(--accent3);
+    color: #0d0f14;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .quiz-opt {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--mono);
+  }
+
+  .quiz-opt:hover { border-color: var(--accent3); background: rgba(167,139,250,0.1); }
+  .quiz-opt.correct { background: rgba(74,222,128,0.2); border-color: var(--accent4); color: var(--accent4); }
+  .quiz-opt.wrong   { background: rgba(251,113,133,0.15); border-color: var(--accent5); color: var(--accent5); }
+
+  /* .GIT DIRECTORY */
+  .dir-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .dir-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .dir-name {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    min-width: 90px;
+    flex-shrink: 0;
+  }
+
+  .dir-desc { font-size: 0.8rem; color: #94a3b8; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section { animation: fadeUp 0.5s ease both; }
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.15s; }
+  .section:nth-child(4) { animation-delay: 0.2s; }
+  .section:nth-child(5) { animation-delay: 0.25s; }
+  .section:nth-child(6) { animation-delay: 0.3s; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+<script src="navbar.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-badge">📚 Catatan UTS · CI/CD Track</div>
+    <h1>VCS, Git &<br>Containerization</h1>
+    <p>// klik pada kartu perintah untuk lihat contoh</p>
+  </header>
+
+  <!-- QUICK NAV -->
+  <div class="progress-section">
+    <div class="progress-label">// modul 1 — Version Control System & Git</div>
+    <div class="topics-grid">
+      <span class="topic-pill pill-1">🟠 Apa itu VCS</span>
+      <span class="topic-pill pill-2">🔵 Jenis-Jenis VCS</span>
+      <span class="topic-pill pill-3">🟣 GIT & Sejarahnya</span>
+      <span class="topic-pill pill-4">🟢 GIT Directory</span>
+      <span class="topic-pill pill-1">🟠 State Operation</span>
+      <span class="topic-pill pill-2">🔵 16 Perintah Git</span>
+      <span class="topic-pill pill-3">🟣 Git Reset Modes</span>
+      <span class="topic-pill pill-5">🔴 Team Workflow</span>
+    </div>
+    <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+      <div class="progress-label">// modul 2 — Containerization & Docker</div>
+      <div class="topics-grid">
+        <span class="topic-pill pill-2">🔵 Apa itu Docker</span>
+        <span class="topic-pill pill-3">🟣 VM vs Container</span>
+        <span class="topic-pill pill-4">🟢 Docker Architecture</span>
+        <span class="topic-pill pill-1">🟠 Docker Registry</span>
+        <span class="topic-pill pill-5">🔴 Docker Image</span>
+        <span class="topic-pill pill-2">🔵 Docker Container</span>
+        <span class="topic-pill pill-3">🟣 Perintah Docker</span>
+        <span class="topic-pill pill-4">🟢 Quiz Gabungan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: VCS -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-orange">🗂️</div>
+      <span>Apa itu VCS?</span>
+    </div>
+    <div class="def-card">
+      <h3>Definisi</h3>
+      <p>
+        <span class="highlight">Version Control System (VCS)</span> adalah sistem yang
+        <span class="highlight">mengelola perubahan</span> pada file dokumen, source code, atau
+        kumpulan informasi lainnya. VCS mencatat setiap perubahan pada file beserta
+        <span class="highlight">siapa</span> yang mengubah, <span class="highlight">kapan</span>,
+        dan <span class="highlight">apa</span> yang diubah — mirip fitur Track Changes di MS Word,
+        tapi jauh lebih powerful.
+      </p>
+    </div>
+    <br>
+    <div class="types-grid">
+      <div class="type-card">
+        <div class="type-label">Detail yang dicatat</div>
+        <h4 style="color: var(--accent1);">📋 Informasi Perubahan</h4>
+        <ul>
+          <li>ID / nomor perubahan</li>
+          <li>Identitas user (author)</li>
+          <li>Waktu perubahan</li>
+          <li>Deskripsi perubahan</li>
+          <li>Isi file sebelum & sesudah</li>
+        </ul>
+      </div>
+      <div class="type-card">
+        <div class="type-label">Mengapa perlu VCS?</div>
+        <h4 style="color: var(--accent2);">💡 Manfaat Utama</h4>
+        <ul>
+          <li>Rollback ke versi lama</li>
+          <li>Kolaborasi tim tanpa konflik</li>
+          <li>Audit trail lengkap</li>
+          <li>Branching untuk fitur baru</li>
+          <li>CI/CD pipeline integration</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: JENIS VCS -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-cyan">🌐</div>
+      <span>Jenis-Jenis VCS</span>
+    </div>
+    <div class="types-grid">
+      <div class="type-card">
+        <div class="type-label">Software / Tools</div>
+        <h4 style="color: var(--accent3);">🛠️ VCS Software</h4>
+        <ul>
+          <li><strong style="color:#fff">CVS</strong> — Concurrent Versions System (lama)</li>
+          <li><strong style="color:#fff">SVN</strong> — Subversion (centralized)</li>
+          <li><strong style="color:#fff">Git</strong> — Paling populer ⭐</li>
+          <li><strong style="color:#fff">Mercurial</strong> — Alternatif Git</li>
+          <li><strong style="color:#fff">Bazaar</strong> — Buatan Canonical</li>
+        </ul>
+      </div>
+      <div class="type-card">
+        <div class="type-label">Layanan Online (Git-based)</div>
+        <h4 style="color: var(--accent4);">☁️ Platform Remote</h4>
+        <ul>
+          <li><strong style="color:#fff">GitHub</strong> — Microsoft, paling populer</li>
+          <li><strong style="color:#fff">GitLab</strong> — CI/CD built-in</li>
+          <li><strong style="color:#fff">BitBucket</strong> — Atlassian, integrasi Jira</li>
+        </ul>
+        <br>
+        <p style="font-size:0.75rem;color:var(--muted);">⚠️ Ketiga platform ini semua pakai Git di bawahnya!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: GIT HISTORY -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-purple">⚡</div>
+      <span>Git & Sejarahnya</span>
+    </div>
+    <div class="def-card" style="--before-color: var(--accent3);">
+      <h3>Siapa Pembuat Git?</h3>
+      <p>
+        Git dibuat oleh <span class="highlight">Linus Torvalds</span> (pencipta Linux kernel).
+        Awalnya tim Linux menyatukan kode via email → lalu pakai <strong style="color:#fff">BitKeeper</strong> (VCS berbayar).
+        Setelah akses dicabut, Linus membuat VCS-nya sendiri: <span class="highlight">Git</span> (2005).
+      </p>
+    </div>
+    <br>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;">
+      <div style="font-size:0.7rem;font-family:var(--mono);color:var(--muted);margin-bottom:0.75rem;">// kenapa Git dipakai di CI/CD?</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;font-size:0.82rem;color:#94a3b8;">
+        <div style="background:var(--bg);border-radius:8px;padding:0.5rem 0.9rem;text-align:center;">
+          <div style="font-size:1.2rem">📝</div>
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--accent1)">Code Commit</div>
+        </div>
+        <div style="color:var(--accent4);">→</div>
+        <div style="background:var(--bg);border-radius:8px;padding:0.5rem 0.9rem;text-align:center;">
+          <div style="font-size:1.2rem">🔴</div>
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--accent3)">Git Push</div>
+        </div>
+        <div style="color:var(--accent4);">→</div>
+        <div style="background:var(--bg);border-radius:8px;padding:0.5rem 0.9rem;text-align:center;">
+          <div style="font-size:1.2rem">⚙️</div>
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--accent2)">Pipeline</div>
+          <div style="font-size:0.6rem;color:var(--muted)">(GitHub Actions / Jenkins)</div>
+        </div>
+        <div style="color:var(--accent4);">→</div>
+        <div style="background:var(--bg);border-radius:8px;padding:0.5rem 0.9rem;text-align:center;">
+          <div style="font-size:1.2rem">🚀</div>
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--accent4)">Production</div>
+        </div>
+      </div>
+      <p style="font-size:0.78rem;color:#64748b;margin-top:0.75rem;font-family:var(--mono);">pipeline = serangkaian langkah otomatis (checkout → lint → test → build → deploy)</p>
+    </div>
+  </div>
+
+  <!-- SECTION 4: .git DIRECTORY -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-green">📁</div>
+      <span>Git Directory (.git)</span>
+    </div>
+    <div class="def-card">
+      <h3>Konsep Kunci</h3>
+      <p>Ketika folder <span class="highlight">"A"</span> berisi subfolder <span class="highlight">".git"</span>, maka <strong style="color:#fff">semua aktivitas</strong> di folder "A" tercatat oleh Git secara otomatis.</p>
+    </div>
+    <br>
+    <div class="dir-list">
+      <div class="dir-item">
+        <div class="dir-name c5">HEAD</div>
+        <div class="dir-desc">Menunjuk ke branch atau commit terakhir yang di-checkout oleh pengguna</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name c1">config</div>
+        <div class="dir-desc">Konfigurasi repositori (pengaturan global, user, remote)</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name c3">hooks</div>
+        <div class="dir-desc">Skrip yang otomatis dieksekusi saat event tertentu (commit, checkout, merge)</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name c2">index</div>
+        <div class="dir-desc">Daftar file & statusnya di staging area — "antrian" sebelum commit</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name c4">objects</div>
+        <div class="dir-desc">Menyimpan semua objek: blob (isi file), tree (struktur direktori), commit — diidentifikasi hash SHA-1</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name c3">refs</div>
+        <div class="dir-desc">Referensi ke commit tertentu — berupa branch, tag, atau referensi custom</div>
+      </div>
+      <div class="dir-item">
+        <div class="dir-name" style="color:var(--muted)">logs</div>
+        <div class="dir-desc">Catatan log dari semua perintah yang dijalankan di repo</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: STATE OPERATION -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-orange">🔄</div>
+      <span>Git State Operation</span>
+    </div>
+    <div class="flow-container">
+      <div class="flow-row">
+        <div class="flow-box fb-wd">
+          <div class="box-label">Area 1</div>
+          <h4 style="color:var(--accent5)">Working<br>Directory</h4>
+        </div>
+
+        <div class="flow-arrow">
+          <span class="arrow-cmd arrow-up">git add</span>
+          <span class="arr arr-r">→</span>
+          <span class="arrow-cmd arrow-down">git reset</span>
+          <span class="arr arr-l">←</span>
+        </div>
+
+        <div class="flow-box fb-sa">
+          <div class="box-label">Area 2</div>
+          <h4 style="color:var(--accent1)">Staging<br>Area</h4>
+        </div>
+
+        <div class="flow-arrow">
+          <span class="arrow-cmd arrow-up">git commit</span>
+          <span class="arr arr-r">→</span>
+        </div>
+
+        <div class="flow-box fb-lr">
+          <div class="box-label">LOCAL</div>
+          <h4 style="color:var(--accent4)">Local<br>Repository</h4>
+        </div>
+
+        <div class="flow-arrow">
+          <span class="arrow-cmd arrow-up">git push</span>
+          <span class="arr arr-r">→</span>
+          <span class="arrow-cmd arrow-down">git pull</span>
+          <span class="arr arr-l">←</span>
+        </div>
+
+        <div class="flow-box fb-rr">
+          <div class="box-label">REMOTE</div>
+          <h4 style="color:var(--accent2)">Remote<br>Repository</h4>
+        </div>
+      </div>
+      <div class="flow-label">
+        <span class="label-local">← LOCAL ──────────────</span>
+        <span class="label-remote">────── REMOTE →</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: PERINTAH GIT -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-cyan">💻</div>
+      <span>16 Perintah Git Penting</span>
+    </div>
+    <p style="color:var(--muted);font-size:0.8rem;font-family:var(--mono);margin-bottom:1rem;">// klik kartu untuk lihat contoh perintah</p>
+    <div class="cmd-grid">
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c1">git init</div>
+        <div class="cmd-short">Inisialisasi repo Git baru di folder</div>
+        <div class="cmd-example">$ git init<br><span style="color:var(--muted)"># → membuat folder .git</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-remote">remote</span>
+        <div class="cmd-name c2">git clone</div>
+        <div class="cmd-short">Kloning repo dari remote ke lokal</div>
+        <div class="cmd-example">$ git clone https://github.com/user/repo.git<br>$ git clone &lt;url&gt; nama-folder</div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-info">info</span>
+        <div class="cmd-name c4">git status</div>
+        <div class="cmd-short">Lihat status file (modified/untracked/staged)</div>
+        <div class="cmd-example">$ git status<br><span style="color:var(--muted)"># merah = untracked/modified</span><br><span style="color:var(--muted)"># hijau = staged</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c1">git add</div>
+        <div class="cmd-short">Tambahkan file ke staging area</div>
+        <div class="cmd-example">$ git add .<br>$ git add nama_file.php<br><span style="color:var(--muted)"># . = semua file</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c1">git commit</div>
+        <div class="cmd-short">Simpan snapshot perubahan ke repo</div>
+        <div class="cmd-example">$ git commit -m "feat: add login feature"<br><span style="color:var(--muted)"># gunakan conventional commit!</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-info">info</span>
+        <div class="cmd-name c4">git log</div>
+        <div class="cmd-short">Lihat riwayat commit</div>
+        <div class="cmd-example">$ git log<br>$ git log --oneline<br><span style="color:var(--muted)"># tampil hash + pesan singkat</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-info">info</span>
+        <div class="cmd-name c4">git diff</div>
+        <div class="cmd-short">Tampilkan perbedaan antar commit/file</div>
+        <div class="cmd-example">$ git diff &lt;nomor_commit&gt;<br><span style="color:var(--muted)"># + = tambahan, - = hapusan</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c5">git reset</div>
+        <div class="cmd-short">Kembalikan ke commit sebelumnya</div>
+        <div class="cmd-example">$ git reset --soft &lt;hash&gt;<br>$ git reset --mixed &lt;hash&gt;<br>$ git reset --hard &lt;hash&gt;</div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c5">git revert</div>
+        <div class="cmd-short">Batalkan commit TANPA hapus history</div>
+        <div class="cmd-example">$ git revert &lt;nomor_commit&gt;<br><span style="color:var(--muted)"># lebih aman dari reset!</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-branch">branch</span>
+        <div class="cmd-name c3">git branch</div>
+        <div class="cmd-short">Kelola percabangan repository</div>
+        <div class="cmd-example">$ git branch<br>$ git branch nama_branch<br>$ git branch -d nama_branch<br>$ git merge nama_branch</div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-branch">branch</span>
+        <div class="cmd-name c3">git checkout</div>
+        <div class="cmd-short">Pindah branch atau kembali ke commit lama</div>
+        <div class="cmd-example">$ git checkout nama_branch<br>$ git checkout &lt;hash&gt;<br>$ git checkout -b branch_baru &lt;hash&gt;</div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-remote">remote</span>
+        <div class="cmd-name c2">git remote</div>
+        <div class="cmd-short">Kelola koneksi ke remote repository</div>
+        <div class="cmd-example">$ git remote -v<br>$ git remote add origin &lt;url&gt;<br>$ git remote remove origin</div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-remote">remote</span>
+        <div class="cmd-name c2">git fetch</div>
+        <div class="cmd-short">Ambil update remote TANPA merge</div>
+        <div class="cmd-example">$ git fetch<br><span style="color:var(--muted)"># cek perubahan dulu sebelum merge</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-remote">remote</span>
+        <div class="cmd-name c2">git pull</div>
+        <div class="cmd-short">Ambil update remote + langsung merge</div>
+        <div class="cmd-example">$ git pull<br><span style="color:var(--muted)"># = git fetch + git merge</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-remote">remote</span>
+        <div class="cmd-name c2">git push</div>
+        <div class="cmd-short">Kirim commit lokal ke remote</div>
+        <div class="cmd-example">$ git push<br>$ git push origin main<br><span style="color:var(--muted)"># butuh akses/permission!</span></div>
+      </div>
+
+      <div class="cmd-card" onclick="toggleCmd(this)">
+        <span class="cmd-tag tag-local">local</span>
+        <div class="cmd-name c1">git stash</div>
+        <div class="cmd-short">Simpan perubahan sementara (tanpa commit)</div>
+        <div class="cmd-example">$ git stash save "wip: fitur login"<br>$ git stash list<br>$ git stash apply stash@{0}<br>$ git stash pop stash@{0}</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 7: RESET MODES -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-pink">⚠️</div>
+      <span>Git Reset — 3 Mode</span>
+    </div>
+    <div class="reset-grid">
+      <div class="reset-card">
+        <div class="flag c4">--soft</div>
+        <br>
+        <div class="state" style="background:rgba(74,222,128,0.15);color:var(--accent4);">staged</div>
+        <p>File balik ke <strong>staging area</strong>. Perubahan masih ada, siap di-commit ulang.</p>
+      </div>
+      <div class="reset-card">
+        <div class="flag c1">--mixed</div>
+        <br>
+        <div class="state" style="background:rgba(249,115,22,0.15);color:var(--accent1);">modified</div>
+        <p>File balik ke <strong>working directory</strong>. Perlu di-add dan commit ulang.</p>
+      </div>
+      <div class="reset-card">
+        <div class="flag c5">--hard</div>
+        <br>
+        <div class="state" style="background:rgba(251,113,133,0.15);color:var(--accent5);">discarded</div>
+        <p>Semua perubahan <strong>dihapus permanen</strong>. Hati-hati, tidak bisa di-undo!</p>
+      </div>
+    </div>
+    <br>
+    <div class="def-card">
+      <h3>💡 Tips: Reset vs Revert</h3>
+      <p><span class="highlight">git reset</span> → menghapus history commit (berbahaya jika sudah di-push)<br>
+      <span class="highlight">git revert</span> → membuat commit baru yang membatalkan perubahan, history tetap ada ✅ <strong style="color:#fff">lebih aman!</strong></p>
+    </div>
+  </div>
+
+  <!-- SECTION 8: TEAM WORKFLOW -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-purple">👥</div>
+      <span>Workflow Git — Tim</span>
+    </div>
+    <div class="workflow">
+      <div class="wf-steps">
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(249,115,22,0.2);color:var(--accent1)">1</div>
+          <div class="wf-content">
+            <h4>Selalu Pull dari branch develop</h4>
+            <p>Pastikan kode lokal kamu up-to-date sebelum mulai kerja</p>
+            <code>$ git checkout develop<br>$ git pull origin develop</code>
+          </div>
+        </div>
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(167,139,250,0.2);color:var(--accent3)">2</div>
+          <div class="wf-content">
+            <h4>Buat branch baru per task</h4>
+            <p>Format: <strong style="color:#fff">features/nama-fitur</strong> atau <strong style="color:#fff">hotfix/nama-bug</strong></p>
+            <code>$ git checkout -b features/form-login develop<br>$ git checkout -b hotfix/error-database develop</code>
+          </div>
+        </div>
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(34,211,238,0.2);color:var(--accent2)">3</div>
+          <div class="wf-content">
+            <h4>Kerjakan task → commit berkala</h4>
+            <p>Gunakan conventional commit untuk pesan yang konsisten</p>
+            <code>$ git add .<br>$ git commit -m "feat: tambah validasi form"</code>
+          </div>
+        </div>
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(74,222,128,0.2);color:var(--accent4)">4</div>
+          <div class="wf-content">
+            <h4>Push ke branch features</h4>
+            <p>Kirim perubahan ke remote repository</p>
+            <code>$ git push origin features/form-login</code>
+          </div>
+        </div>
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(251,113,133,0.2);color:var(--accent5)">5</div>
+          <div class="wf-content">
+            <h4>Buat Pull Request (PR)</h4>
+            <p>Minta review dari Project Manager / senior dev sebelum merge ke develop/main</p>
+            <code># Di GitHub/GitLab: New Pull Request<br># features/form-login → develop</code>
+          </div>
+        </div>
+        <div class="wf-step">
+          <div class="wf-num" style="background:rgba(249,115,22,0.2);color:var(--accent1)">6</div>
+          <div class="wf-content">
+            <h4>Review & Merge (oleh PM/Lead)</h4>
+            <p>Jika ada revisi → kerjakan di branch yang sama, push ulang. Jika approved → merge otomatis ke develop</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: QUIZ -->
+  <div class="section">
+    <div class="section-title">
+      <div class="section-icon icon-green">🎯</div>
+      <span>Quiz Latihan UTS</span>
+    </div>
+    <div class="quiz-section">
+      <p style="font-size:0.8rem;color:var(--muted);font-family:var(--mono);margin-bottom:1.25rem;">// klik jawaban untuk cek</p>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q1</span> Perintah untuk memindahkan file dari working directory ke staging area adalah?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) git commit</div>
+          <div class="quiz-opt" onclick="answer(this, true)">b) git add</div>
+          <div class="quiz-opt" onclick="answer(this, false)">c) git push</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) git stash</div>
+        </div>
+      </div>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q2</span> git reset --hard akan mengembalikan file ke kondisi...?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) staged (siap commit)</div>
+          <div class="quiz-opt" onclick="answer(this, false)">b) modified (perlu add)</div>
+          <div class="quiz-opt" onclick="answer(this, true)">c) semua perubahan dihapus permanen</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) disimpan di stash</div>
+        </div>
+      </div>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q3</span> Perbedaan git fetch vs git pull adalah?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) Tidak ada perbedaan</div>
+          <div class="quiz-opt" onclick="answer(this, true)">b) fetch hanya download, pull download + merge langsung</div>
+          <div class="quiz-opt" onclick="answer(this, false)">c) pull hanya download, fetch download + merge</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) fetch untuk branch, pull untuk tag</div>
+        </div>
+      </div>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q4</span> Git dibuat oleh siapa dan untuk proyek apa?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) Bill Gates untuk Windows kernel</div>
+          <div class="quiz-opt" onclick="answer(this, false)">b) Mark Zuckerberg untuk Facebook</div>
+          <div class="quiz-opt" onclick="answer(this, true)">c) Linus Torvalds untuk Linux kernel</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) Guido van Rossum untuk Python</div>
+        </div>
+      </div>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q5</span> Mengapa git revert lebih aman dari git reset?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) Karena revert lebih cepat</div>
+          <div class="quiz-opt" onclick="answer(this, true)">b) Karena revert tidak menghapus history commit, hanya membuat commit baru</div>
+          <div class="quiz-opt" onclick="answer(this, false)">c) Karena revert bisa digunakan di remote</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) Tidak ada bedanya, keduanya sama-sama aman</div>
+        </div>
+      </div>
+
+      <div class="quiz-q">
+        <div class="question"><span class="q-num">Q6</span> Folder .git berisi file HEAD yang fungsinya adalah?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answer(this, false)">a) Menyimpan semua isi file (blob)</div>
+          <div class="quiz-opt" onclick="answer(this, false)">b) Menampung skrip hook otomatis</div>
+          <div class="quiz-opt" onclick="answer(this, true)">c) Menunjuk ke branch atau commit terakhir yang di-checkout</div>
+          <div class="quiz-opt" onclick="answer(this, false)">d) Konfigurasi username dan email</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    📚 Catatan UTS — Version Control System &amp; Git &nbsp;·&nbsp; CI/CD Course &nbsp;·&nbsp; Belajar keras, semangat! 💪
+  </footer>
+
+</div>
+
+<script>
+  function toggleCmd(el) {
+    el.classList.toggle('expanded');
+  }
+
+  function answer(el, correct) {
+    const group = el.closest('.quiz-options');
+    const opts = group.querySelectorAll('.quiz-opt');
+    opts.forEach(o => { o.onclick = null; o.style.cursor = 'default'; });
+    if (correct) {
+      el.classList.add('correct');
+      el.textContent += ' ✓';
+    } else {
+      el.classList.add('wrong');
+      el.textContent += ' ✗';
+      // highlight correct
+      opts.forEach(o => {
+        if (!o.classList.contains('wrong')) {
+          o.classList.add('correct');
+        }
+      });
+    }
+  }
+</script>
+
+</body>
+</html>
